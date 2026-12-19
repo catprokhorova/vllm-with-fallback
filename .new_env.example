@@ -1,0 +1,51 @@
+# ==============================================================================
+# STUDENT LAB: Model Switch and Fast Rollback
+# ==============================================================================
+# Workflow:
+# 1. Back up working config:
+#      cp .env .env.previous
+#
+# 2. Deploy new model configuration:
+#      cp .new_env.example .env
+#      docker compose up -d vllm
+#
+# 3. Observe gateway fallback (Ollama answers while vLLM reloads or on failure):
+#      python main.py
+#      docker compose logs -f vllm
+#
+# 4. Fast rollback to previous config:
+#      cp .env.previous .env
+#      docker compose up -d vllm
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# Model serving (vLLM) - TARGET NEW MODEL
+# ------------------------------------------------------------------------------
+
+VLLM_TAG=v0.34.0
+
+# Target new model: Qwen2.5-Coder 1.5B (or test 3B: Qwen/Qwen2.5-3B-Instruct-AWQ)
+MODEL_ID=Qwen/Qwen2.5-Coder-1.5B-Instruct-AWQ
+MODEL_REVISION=867d050da8a1af36b04fde627402656b3f918511
+
+# Server-side key (internal only)
+VLLM_API_KEY=change-me-vllm
+
+# ------------------------------------------------------------------------------
+# LiteLLM gateway
+# ------------------------------------------------------------------------------
+
+LITELLM_TAG=v1.108.15-lts
+
+# Master key: admin only, used to issue virtual keys (see keys.sh)
+LITELLM_MASTER_KEY=change-me-master
+
+# Postgres credentials for virtual keys / spend tracking
+PG_PASSWORD=change-me-pg
+
+# ------------------------------------------------------------------------------
+# Reserve model (Ollama, runs on CPU — handles requests during switch/failures)
+# ------------------------------------------------------------------------------
+
+OLLAMA_TAG=0.40.17
+RESERVE_MODEL=qwen2.5:0.5b

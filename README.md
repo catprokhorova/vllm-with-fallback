@@ -23,6 +23,7 @@ clients talk to aliases (`chat-main`, `chat-reserve`), never to model weights.
 
 ```
 .env.example          # versions + secrets template (copy to .env, never commit)
+.new_env.example      # model switch & rollback test template
 .env                  # your copy (gitignored)
 .env.previous         # last known-good config for rollback (gitignored)
 compose.yaml          # vllm, litellm, db, ollama — all versions pinned
@@ -72,15 +73,27 @@ python main.py                       # 5 prompts through the gateway
 Everything is pinned: `VLLM_TAG`, `LITELLM_TAG`, `OLLAMA_TAG`, `MODEL_REVISION`.
 No `latest` anywhere.
 
-Before any change:
+Model switch and rollback workflow:
 
+1. Save backup of current working config:
 ```bash
-cp .env .env.previous           # remember last working config
-docker compose pull             # fetch new images first if tags changed
+cp .env .env.previous
 ```
 
-Rollback:
+2. Apply new model configuration (see `.new_env.example`):
+```bash
+cp .new_env.example .env
+docker compose pull             # if image tags changed
+docker compose up -d vllm
+```
 
+3. Verify service. Gateway automatically routes requests to `chat-reserve` (Ollama) while vLLM reloads or if the new model fails:
+```bash
+python main.py
+docker compose logs -f vllm
+```
+
+4. Roll back immediately on failure or regression:
 ```bash
 cp .env.previous .env
 docker compose up -d vllm       # recreate only what changed
